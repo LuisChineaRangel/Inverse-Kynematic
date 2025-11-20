@@ -87,20 +87,20 @@ def compute_forward_kinematics(th, a):
 # Initial configuration for inverse kinematics
 # ******************************************************************************
 
-# Robot definition (3 degrees of freedom: 2 rotational + 1 prismatic)
-prismatic = np.array([False, True, False], dtype=bool)
+# Robot definition
+prismatic = np.array([False, True, False, False], dtype=bool)
 num_joints = len(prismatic)
 
 # Initial joint values
-th = np.array([0.0, 0.0, 0.0]) * pi / 180.0
-a = np.array([5.0, 5.0, 5.0])
+th = np.array([15.0, 0.0, 25.0, 0.0]) * pi / 180.0
+a = np.array([2.0, 1.0, 3.0, 1.0])
 
 # Joint limits
-thMin = np.array([-60.0, -60.0, -60.0]) * pi / 180.0
-thMax = thMin * -1.0
+thMin = np.array([-90.0, 0, -25.0, -90.0]) * pi / 180.0
+thMax = np.array([90.0, 0, 65.0, 90.0]) * pi / 180.0
 
-qMin = np.array([0.0, 0.0, 0.0])
-qMax = qMin + 10.0
+qMin = np.array([0.0, 0.0, 0.0, 0.0])
+qMax = np.array([0.0, 3.0, 0.0, 0.0])
 
 # Global variables for visualization and calculation
 fig, ax = None, None
@@ -167,17 +167,19 @@ while dist > EPSILON and abs(prev - dist) > EPSILON / 100.0:
             vec_obj = np.array(target) - np.array(art)
 
             # Angle between vectors
-            currentThi = atan2(vec_obj[1], vec_obj[0]) - atan2(vec_end[1], vec_end[0])
+            offset = atan2(vec_obj[1], vec_obj[0]) - atan2(vec_end[1], vec_end[0])
+
+            newThi = th[i] + offset
+            newThi = atan2(sin(newThi), cos(newThi))  # Normalize to [-pi, pi]
 
             # Limit the angle within the established limits
-            # Normalize angle to [-pi, pi]
-            currentThi = (currentThi + pi) % (2 * pi) - pi
-
-            # Clip to joint limits
-            currentThi = np.clip(currentThi, thMin[i], thMax[i])
+            if newThi < thMin[i]:
+                newThi = thMin[i]
+            elif newThi > thMax[i]:
+                newThi = thMax[i]
 
             # Update joint angle
-            th[i] += currentThi
+            th[i] = newThi
 
         else:
             # ******************************************************************
@@ -222,7 +224,7 @@ print("- Final joint values:")
 
 # Rotational angles
 for i, theta in enumerate(th, start=1):
-    print(f"  θ{i} = {theta:.3f}")
+    print(f"  θ{i} = {theta:.3f} -> {np.rad2deg(theta):.3f}°")
 
 # Prismatic lengths
 for i, L_i in enumerate(a, start=1):
